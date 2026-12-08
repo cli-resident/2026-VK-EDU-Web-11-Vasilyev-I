@@ -114,3 +114,4 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'askru@example.com')
 
 CELERY_BEAT_MAX_LOOP_INTERVAL = 5
 CELERY_REDBEAT_LOCK_TIMEOUT = 30
+CSRF_FAILURE_VIEW = 'application.errors.csrf_failure'

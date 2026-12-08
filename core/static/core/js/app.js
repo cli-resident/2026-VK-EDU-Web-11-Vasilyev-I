@@ -2,7 +2,7 @@ async function sendRequest(url, values) {
     const token = document.querySelector('#csrf-form input').value;
     const response = await fetch(url, {
         method: 'POST',
-        headers: {'X-CSRFToken': token},
+        headers: {'X-CSRFToken': token, 'Accept': 'application/json'},
         body: new URLSearchParams(values)
     });
     if (!response.headers.get('content-type')?.includes('application/json')) {
