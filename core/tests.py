@@ -13,7 +13,7 @@ from .models import Profile
 class AccountTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user('ivan', password='Good-password-913', email='ivan@example.com')
-        Profile.objects.create(user=self.user)
+        Profile.objects.get_or_create(user=self.user)
 
     def test_login_next(self):
         response = self.client.post('/login/?next=/hot/', {'username': 'ivan', 'password': 'Good-password-913', 'next': '/hot/'})
@@ -57,7 +57,7 @@ class AccountTests(TestCase):
 class AdminTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser('admin', 'admin@example.com', 'Admin-test-918')
-        Profile.objects.create(user=self.user)
+        Profile.objects.get_or_create(user=self.user)
         self.client.force_login(self.user)
 
     def test_admin_models_and_inline(self):

@@ -1,11 +1,21 @@
 from django.contrib import admin
+from django.forms.models import BaseInlineFormSet
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 
 from .models import Profile
 
 
+class ProfileFormSet(BaseInlineFormSet):
+    def save_new(self, form, commit=True):
+        profile = Profile.objects.filter(user=self.instance).first()
+        if profile:
+            form.instance.pk = profile.pk
+        return super().save_new(form, commit=commit)
+
+
 class ProfileInline(admin.StackedInline):
+    formset = ProfileFormSet
     readonly_fields = ['rating']
     model = Profile
     extra = 0

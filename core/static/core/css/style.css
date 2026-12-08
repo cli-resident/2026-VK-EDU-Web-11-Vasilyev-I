@@ -490,3 +490,15 @@ a, p, h1, h2 {
     }
 
 }
+
+.user-block {
+    min-width: 0;
+    max-width: 240px;
+}
+.user-block > div {
+    min-width: 0;
+}
+.user-block strong {
+    display: block;
+    overflow-wrap: anywhere;
+}

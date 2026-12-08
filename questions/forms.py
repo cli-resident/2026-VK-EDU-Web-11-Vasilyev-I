@@ -1,6 +1,6 @@
 from django import forms
 from django.db import transaction
-from django.db.models import F, Q
+from django.core.validators import validate_unicode_slug
 
 from core.forms import StyledForm
 from .models import Answer, AnswerLike, Question, QuestionLike, Tag
@@ -18,8 +18,10 @@ class QuestionForm(StyledForm, forms.ModelForm):
         tags = list(dict.fromkeys(tag.strip().lower() for tag in self.cleaned_data['tags'].split(',') if tag.strip()))
         if not 1 <= len(tags) <= 3:
             raise forms.ValidationError('Укажите от 1 до 3 тегов.')
-        if any(len(tag) > 50 or '/' in tag for tag in tags):
-            raise forms.ValidationError('Тег должен быть не длиннее 50 символов и не содержать слеш.')
+        if any(len(tag) > 50 for tag in tags):
+            raise forms.ValidationError('Тег должен быть не длиннее 50 символов.')
+        for tag in tags:
+            validate_unicode_slug(tag)
         return tags
 
     @transaction.atomic
@@ -29,7 +31,6 @@ class QuestionForm(StyledForm, forms.ModelForm):
         question.save()
         tags = [Tag.objects.get_or_create(name=name)[0] for name in self.cleaned_data['tags']]
         question.tags.set(tags)
-        Tag.objects.filter(pk__in=[tag.pk for tag in tags]).update(questions_count=F('questions_count') + 1)
         return question
 
 
@@ -45,7 +46,6 @@ class AnswerForm(StyledForm, forms.ModelForm):
         answer.author = author
         answer.question = question
         answer.save()
-        Question.objects.filter(pk=question.pk).update(answers_count=F('answers_count') + 1)
         return answer
 
 
@@ -65,11 +65,11 @@ class VoteForm(forms.Form):
         if new_value == 0:
             votes.delete()
         elif previous:
-            votes.update(value=new_value)
+            previous.value = new_value
+            previous.save(update_fields=['value'])
         else:
             vote_model.objects.create(user=user, value=new_value, **{relation: target})
-        target.rating += new_value - old_value
-        target.save(update_fields=['rating'])
+        target.refresh_from_db(fields=['rating'])
         return {'rating': target.rating, 'selected': new_value}
 
 

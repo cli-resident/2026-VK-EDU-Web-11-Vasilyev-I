@@ -14,7 +14,7 @@ class PagesTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user('ivan')
-        Profile.objects.create(user=cls.user)
+        Profile.objects.get_or_create(user=cls.user)
         cls.tag = Tag.objects.create(name='python')
         for number in range(25):
             question = Question.objects.create(title=f'Вопрос {number}', text='Текст вопроса', author=cls.user, rating=number)
@@ -81,8 +81,8 @@ class FormsTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user('owner', password='Good-password-913')
         self.other = User.objects.create_user('other', password='Good-password-913')
-        Profile.objects.create(user=self.owner)
-        Profile.objects.create(user=self.other)
+        Profile.objects.get_or_create(user=self.owner)
+        Profile.objects.get_or_create(user=self.other)
         self.question = Question.objects.create(title='Вопрос', text='Текст', author=self.owner)
         self.answer = Answer.objects.create(question=self.question, author=self.other, text='Ответ')
 
