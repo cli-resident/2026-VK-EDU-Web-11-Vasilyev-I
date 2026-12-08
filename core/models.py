@@ -13,7 +13,7 @@ def avatar_path(instance, filename: str) -> str:
 class Profile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name='Пользователь')
     avatar = models.ImageField('Аватар', upload_to=avatar_path, blank=True)
-    rating = models.IntegerField('Рейтинг', default=0)
+    rating = models.IntegerField('Рейтинг', default=0, editable=False)
 
     class Meta:
         verbose_name = 'Профиль'
