@@ -51,7 +51,9 @@ class SignupForm(StyledForm, UserCreationForm):
     def save(self, commit=True):
         user = super().save(commit=False)
         user.save()
-        Profile.objects.create(user=user, avatar=self.cleaned_data.get('avatar'))
+        profile, _ = Profile.objects.get_or_create(user=user)
+        profile.avatar = self.cleaned_data.get('avatar') or ''
+        profile.save()
         return user
 
 
@@ -66,7 +68,8 @@ class ProfileForm(StyledForm, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['avatar'].initial = self.instance.profile.avatar
+        profile, _ = Profile.objects.get_or_create(user=self.instance)
+        self.fields['avatar'].initial = profile.avatar
 
     def clean_email(self) -> str:
         email = self.cleaned_data['email'].lower()
