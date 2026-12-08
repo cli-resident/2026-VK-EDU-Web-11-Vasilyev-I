@@ -502,3 +502,7 @@ a, p, h1, h2 {
     display: block;
     overflow-wrap: anywhere;
 }
+
+.members li {
+    overflow-wrap: anywhere;
+}
