@@ -1,11 +1,8 @@
-from django.http import HttpRequest
-
-from .models import Profile
-from questions.models import Tag
+from .sidebar import best_members, cached_list, popular_tags
 
 
-def sidebar(request: HttpRequest) -> dict:
+def sidebar(request) -> dict:
     return {
-        'popular_tags': Tag.objects.order_by('-questions_count', 'name')[:20],
-        'best_members': Profile.objects.select_related('user').order_by('-rating', 'id')[:10],
+        'popular_tags': cached_list('popular_tags', popular_tags),
+        'best_members': cached_list('best_members', best_members),
     }

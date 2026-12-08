@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.test import override_settings
 import tempfile
 from io import BytesIO
 
@@ -10,6 +12,7 @@ from .forms import SignupForm
 from .models import Profile
 
 
+@override_settings(CACHES={'default': {**settings.CACHES['default'], 'KEY_PREFIX': 'tests'}})
 class AccountTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user('ivan', password='Good-password-913', email='ivan@example.com')
@@ -54,6 +57,7 @@ class AccountTests(TestCase):
         self.assertRedirects(self.client.post('/logout/', {'next': '/hot/'}), '/hot/')
 
 
+@override_settings(CACHES={'default': {**settings.CACHES['default'], 'KEY_PREFIX': 'tests'}})
 class AdminTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser('admin', 'admin@example.com', 'Admin-test-918')

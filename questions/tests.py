@@ -1,15 +1,19 @@
+from django.conf import settings
+from django.test import override_settings
 from io import StringIO
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
+from django.core.cache import cache
 
 from core.models import Profile
 from questions.models import Answer, AnswerLike, Question, QuestionLike, Tag
 
 
 @override_settings(DEBUG=False)
+@override_settings(CACHES={'default': {**settings.CACHES['default'], 'KEY_PREFIX': 'tests'}})
 class PagesTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -52,10 +56,11 @@ class PagesTests(TestCase):
                 self.assertEqual(self.client.get('/', {'page': value}).context['page'].number, 1)
 
     def test_queries_do_not_grow(self):
-        with self.assertNumQueries(5):
+        self.client.get('/')
+        with self.assertNumQueries(3):
             self.client.get('/')
         Question.objects.exclude(pk=Question.objects.first().pk).delete()
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(3):
             self.client.get('/')
 
     def test_vote_constraint(self):
@@ -65,6 +70,7 @@ class PagesTests(TestCase):
             QuestionLike.objects.create(user=self.user, question=question, value=-1)
 
 
+@override_settings(CACHES={'default': {**settings.CACHES['default'], 'KEY_PREFIX': 'tests'}})
 class FillTests(TestCase):
     def test_counts_and_repeat_run(self):
         for multiplier in [1, 2]:
@@ -77,6 +83,7 @@ class FillTests(TestCase):
             self.assertEqual(QuestionLike.objects.count() + AnswerLike.objects.count(), 400 * multiplier)
 
 
+@override_settings(CACHES={'default': {**settings.CACHES['default'], 'KEY_PREFIX': 'tests'}})
 class FormsTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user('owner', password='Good-password-913')

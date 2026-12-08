@@ -58,3 +58,37 @@ for (const checkbox of answerBoxes) {
         }
     });
 }
+
+
+const searchForm = document.querySelector('.search');
+const searchInput = searchForm.querySelector('input');
+const suggestions = document.querySelector('#suggestions');
+let searchTimer;
+let searchRequest;
+searchInput.addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchRequest?.abort();
+    suggestions.replaceChildren();
+    suggestions.hidden = true;
+    if (!searchInput.value.trim()) return;
+    searchTimer = setTimeout(async function () {
+        searchRequest = new AbortController();
+        try {
+            const response = await fetch(searchForm.dataset.url + '?q=' + encodeURIComponent(searchInput.value), {signal: searchRequest.signal});
+            if (!response.ok) return;
+            const data = await response.json();
+            for (const result of data.results) {
+                const link = document.createElement('a');
+                link.href = result.url;
+                link.textContent = result.title;
+                suggestions.append(link);
+            }
+            suggestions.hidden = data.results.length === 0;
+        } catch (problem) {
+            if (problem.name !== 'AbortError') suggestions.hidden = true;
+        }
+    }, 300);
+});
+document.addEventListener('click', function (event) {
+    if (!searchForm.contains(event.target)) suggestions.hidden = true;
+});

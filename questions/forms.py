@@ -3,6 +3,7 @@ from django.db import transaction
 from django.db.models import F, Q
 
 from core.forms import StyledForm
+from .tasks import email_answer, publish_answer
 from .models import Answer, AnswerLike, Question, QuestionLike, Tag
 
 
@@ -46,6 +47,8 @@ class AnswerForm(StyledForm, forms.ModelForm):
         answer.question = question
         answer.save()
         Question.objects.filter(pk=question.pk).update(answers_count=F('answers_count') + 1)
+        transaction.on_commit(lambda: email_answer.delay(answer.pk))
+        transaction.on_commit(lambda: publish_answer.delay(answer.pk))
         return answer
 
 

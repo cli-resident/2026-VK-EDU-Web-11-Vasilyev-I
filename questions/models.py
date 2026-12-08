@@ -1,3 +1,5 @@
+from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.contrib.postgres.indexes import GinIndex
 from django.conf import settings
 from django.db import models
 from django.db.models import Q, OuterRef, Subquery
@@ -36,7 +38,7 @@ class QuestionQuerySet(models.QuerySet):
         return self.best().filter(tags=tag)
 
     def search(self, query: str):
-        return self.filter(Q(title__icontains=query) | Q(text__icontains=query)) if query else self
+        return self.annotate(search=SearchVector('title', 'text', config='russian')).filter(search=SearchQuery(query, config='russian', search_type='websearch')) if query else self
 
 
 class Question(models.Model):
@@ -52,7 +54,7 @@ class Question(models.Model):
     class Meta:
         verbose_name = 'Вопрос'
         verbose_name_plural = 'Вопросы'
-        indexes = [models.Index(fields=['-created_at', '-id']), models.Index(fields=['-rating', '-id'])]
+        indexes = [GinIndex(SearchVector('title', 'text', config='russian'), name='question_search_idx'), models.Index(fields=['-created_at', '-id']), models.Index(fields=['-rating', '-id'])]
 
     def __str__(self) -> str:
         return self.title

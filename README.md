@@ -53,3 +53,18 @@ python manage.py test
 ```
 
 Debug toolbar подключается только при DEBUG=True. Данные выбираются с select_related и prefetch_related. Исходная верстка ДЗ 1 находится в public.
+
+
+## ДЗ 5
+
+Скопируйте .env.example в .env.docker. Задайте DB_PASSWORD, SECRET_KEY, CENTRIFUGO_API_KEY и CENTRIFUGO_TOKEN_SECRET случайными строками. В контейнерах используйте REDIS_HOST=redis, EMAIL_HOST=maildev и CENTRIFUGO_API_URL=http://centrifugo:8000/api. Адрес WebSocket предназначен для браузера: ws://localhost:8001/connection/websocket.
+
+```sh
+docker compose --env-file .env.docker up -d --build
+docker compose --env-file .env.docker exec web python manage.py test
+docker compose --env-file .env.docker exec web python manage.py fill_db 10
+```
+
+Сайт: http://localhost:8000, письма: http://localhost:1080. Worker выполняет задачи, beat каждые SIDEBAR_INTERVAL секунд обновляет кеш. Redis DB 0 используется для кеша, 1 для очереди, 2 для расписания и результатов. При отсутствии кеша данные рассчитываются при запросе. Теги считаются за три календарных месяца, рейтинг авторов за последние семь дней по сумме рейтингов вопросов и ответов.
+
+Чтобы проверить обновления, откройте один вопрос в двух браузерах. Отправьте ответ в первом. Во втором он появится без перезагрузки. На второй и следующих страницах ответов появится уведомление. Письмо автору вопроса будет видно в MailDev. В поиске введите часть запроса и подождите 300 мс: появятся ссылки на найденные вопросы. Поиск учитывает русские словоформы через PostgreSQL, индекс создаётся миграцией.

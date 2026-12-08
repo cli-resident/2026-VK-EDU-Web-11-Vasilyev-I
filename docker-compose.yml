@@ -13,7 +13,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-  web:
+  web: &app
     build: .
     env_file: .env.docker
     environment:
@@ -28,8 +28,40 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
     command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis:/data
+    command: redis-server --appendonly yes
+  worker:
+    <<: *app
+    ports: []
+    command: celery -A application worker -l info --concurrency=2
+  beat:
+    <<: *app
+    ports: []
+    command: celery -A application beat -l info
+  centrifugo:
+    image: centrifugo/centrifugo:v6
+    environment:
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_SECRET:?Set CENTRIFUGO_TOKEN_SECRET}
+      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?Set CENTRIFUGO_API_KEY}
+    volumes:
+      - ./centrifugo.json:/centrifugo/config.json:ro
+    ports:
+      - "8001:8000"
+    command: centrifugo -c /centrifugo/config.json
+  maildev:
+    image: maildev/maildev:2.2.1
+    ports:
+      - "1080:1080"
 
 volumes:
   database:
   media:
+  redis:
+

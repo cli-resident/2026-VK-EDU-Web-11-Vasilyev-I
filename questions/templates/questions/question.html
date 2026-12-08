@@ -2,6 +2,8 @@
 {% load static %}
 {% block title %}{{ question.title }}{% endblock %}
 {% block content %}
+<script defer src="{% static 'core/js/centrifuge.min.js' %}"></script>
+<script defer src="{% static 'core/js/realtime.js' %}"></script>
 <article class="question-detail">
     <div class="author-column">
         <img class="avatar" src="{{ question.author.profile.avatar_url }}" alt="{{ question.author.profile }}" width="56" height="56">
@@ -15,11 +17,14 @@
     </div>
 </article>
 <div class="page-heading" id="answers"><h2>Ответов: {{ question.answers_count }}</h2></div>
+<div id="answer-list" data-page="{{ page.number }}" data-channel="questions:{{ question.pk }}" data-websocket="{{ websocket_url }}" data-token-url="{% url 'questions:connection_token' %}">
 {% for answer in page %}
     {% include 'questions/includes/answer.html' %}
 {% empty %}
-    <p>Ответов пока нет.</p>
+    <p id="no-answers">Ответов пока нет.</p>
 {% endfor %}
+</div>
+<p id="new-answer-notice" role="status" hidden>Появился новый ответ. Обновите страницу, чтобы увидеть его.</p>
 {% include 'core/includes/pagination.html' %}
 {% if user.is_authenticated %}
 <section class="reply">

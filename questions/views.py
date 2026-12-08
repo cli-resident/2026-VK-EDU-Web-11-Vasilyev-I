@@ -1,3 +1,7 @@
+import time
+import jwt
+from django.conf import settings
+from django.views.decorators.http import require_GET
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect
@@ -32,7 +36,7 @@ def question(request: HttpRequest, question_id: int) -> HttpResponse:
             return redirect_to_login(request.get_full_path())
         if form.is_valid():
             return redirect(form.save(request.user, question))
-    return render(request, 'questions/question.html', {'question': question, 'page': paginate(Answer.objects.with_vote(request.user).for_question(question), request, 30), 'form': form})
+    return render(request, 'questions/question.html', {'question': question, 'page': paginate(Answer.objects.with_vote(request.user).for_question(question), request, 30), 'form': form, 'websocket_url': settings.CENTRIFUGO_WS_URL})
 
 
 @login_required
@@ -67,3 +71,16 @@ def correct_answer(request):
     if not form.is_valid():
         return JsonResponse({'error': form.errors.as_text()}, status=400)
     return JsonResponse(form.save())
+
+
+@require_GET
+def suggestions(request):
+    query = request.GET.get('q', '').strip()[:150]
+    questions = Question.objects.search(query).order_by('-rating', '-id')[:5] if query else []
+    return JsonResponse({'results': [{'title': item.title, 'url': item.get_absolute_url()} for item in questions]})
+
+
+@require_GET
+def connection_token(request):
+    token = jwt.encode({'sub': str(request.user.pk or ''), 'exp': int(time.time()) + 3600}, settings.CENTRIFUGO_TOKEN_SECRET, algorithm='HS256')
+    return JsonResponse({'token': token})
