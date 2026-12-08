@@ -66,6 +66,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 LOGIN_URL = 'core:login'
 INTERNAL_IPS = ['127.0.0.1']
+DEBUG_TOOLBAR_CONFIG = {'SHOW_TOOLBAR_CALLBACK': 'application.debug.show_toolbar'}
 if DEBUG:
     INSTALLED_APPS += ['debug_toolbar']
     MIDDLEWARE += ['debug_toolbar.middleware.DebugToolbarMiddleware']
