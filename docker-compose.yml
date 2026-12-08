@@ -20,17 +20,19 @@ services:
       ENV_FILE: .env.docker
       DB_HOST: db
       DB_PORT: 5432
+      DEBUG: "False"
     ports:
       - "8000:8000"
     volumes:
       - .:/app
       - media:/app/media
+      - collected:/app/static
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_started
-    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && cp infra/sample.html static/sample.html && gunicorn -c infra/gunicorn.conf.py application.wsgi:application"
 
   redis:
     image: redis:7-alpine
@@ -60,8 +62,36 @@ services:
     ports:
       - "1080:1080"
 
+  wsgi:
+    build: .
+    volumes:
+      - ./infra:/app/infra:ro
+    ports:
+      - "8081:8081"
+    command: gunicorn -c infra/demo.conf.py infra.demo:application
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+      - collected:/srv/static:ro
+      - media:/srv/media:ro
+    depends_on:
+      - web
+      - wsgi
+  benchmark:
+    image: httpd:2.4-alpine
+    profiles: [tools]
+    volumes:
+      - ./bench:/bench
+    entrypoint: [sh, /bench/run.sh]
+    depends_on:
+      - nginx
+      - wsgi
+
 volumes:
   database:
   media:
   redis:
-
+  collected:
