@@ -6,6 +6,7 @@ from .models import Profile
 
 
 class ProfileInline(admin.StackedInline):
+    readonly_fields = ['rating']
     model = Profile
     extra = 0
 
@@ -20,6 +21,7 @@ admin.site.register(User, AccountAdmin)
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
+    readonly_fields = ['rating']
     list_display = ['user', 'rating', 'avatar']
     search_fields = ['user__username', 'user__email']
     list_filter = ['user__is_active']
